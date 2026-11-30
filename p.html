@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>פלייליסט באפליקציית שירים</title>
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body { margin: 0; font-family: Heebo, sans-serif; background: #0a0a12; color: #fff; }
+    main { max-width: 520px; margin: 0 auto; padding: 32px 20px 48px; }
+    h1 { font-size: 26px; margin: 0 0 4px; }
+    .sub { color: #9a9ab8; margin: 0 0 24px; }
+    .btn { display: block; text-align: center; padding: 15px; border-radius: 28px; font-weight: 800;
+           font-size: 17px; text-decoration: none; margin-bottom: 12px; }
+    .primary { background: #ff3dcb; color: #0a0a12; }
+    .ghost { border: 1px solid #3a3a58; color: #fff; }
+    ol { padding: 0; list-style: none; margin: 24px 0 0; }
+    li { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid #1c1c2e; }
+    li img { width: 48px; height: 48px; border-radius: 6px; object-fit: cover; background: #171726; }
+    li b { display: block; font-size: 15px; }
+    li span { color: #9a9ab8; font-size: 13px; }
+    #err { color: #ff8a8a; }
+  </style>
+</head>
+<body>
+<main>
+  <h1 id="name">טוענים את הפלייליסט…</h1>
+  <p class="sub" id="count"></p>
+  <a class="btn primary" id="open" href="#">פתיחה באפליקציית שירים</a>
+  <a class="btn ghost" href="https://github.com/neriaco555-del/shirim-app/releases/latest/download/shirim.apk">אין לך את האפליקציה? הורדה</a>
+  <p id="err"></p>
+  <ol id="list"></ol>
+</main>
+<script>
+(async () => {
+  const payload = location.hash.slice(1);
+  const err = document.getElementById('err');
+  try {
+    const b64 = payload.replace(/-/g, '+').replace(/_/g, '/');
+    const bin = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+    const text = await new Response(
+      new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))
+    ).text();
+    const data = JSON.parse(text);
+    document.getElementById('name').textContent = data.n;
+    document.getElementById('count').textContent = data.t.length + ' שירים';
+    const list = document.getElementById('list');
+    for (const [id, title, artist] of data.t.slice(0, 100)) {
+      if (!/^[A-Za-z0-9_-]{6,20}$/.test(id)) continue;
+      const li = document.createElement('li');
+      const img = document.createElement('img');
+      img.src = 'https://i.ytimg.com/vi/' + id + '/default.jpg';
+      img.alt = '';
+      const box = document.createElement('div');
+      const t = document.createElement('b'); t.textContent = title;
+      const a = document.createElement('span'); a.textContent = artist;
+      box.append(t, a); li.append(img, box); list.append(li);
+    }
+    const appLink = 'shirim://playlist?d=' + payload;
+    document.getElementById('open').href = appLink;
+    // ניסיון לפתוח את האפליקציה אוטומטית (באנדרואיד).
+    if (/Android/i.test(navigator.userAgent)) location.href = appLink;
+  } catch (e) {
+    document.getElementById('name').textContent = 'הקישור לא תקין';
+    err.textContent = 'בקשו מהחבר לשלוח את הקישור שוב.';
+    document.getElementById('open').style.display = 'none';
+  }
+})();
+</script>
+</body>
+</html>
